@@ -1,3 +1,6 @@
+//call-shared-library
+@Library('sys-adm') _
+
 pipeline {
     agent any
     tools {
@@ -7,7 +10,7 @@ pipeline {
     stages {
         stage('Checkout the code') {
             steps {
-                git branch: 'main', url: 'https://github.com/NourelDin10/Jenkins-CICD.git'
+                git branch: 'main', url: 'https://github.com/Hassan-Eid-Hassan/cicd-lab2.git'
             }
         }
         stage('Build and install') {
@@ -25,14 +28,27 @@ pipeline {
                 archiveArtifacts artifacts: 'target/*.jar'
             }
         }
-        stage('Docker Build and push') {
+        stage('login to docker hub') {
             steps {
-                withCredentials([usernamePassword(credentialsId: 'Docker-hub', passwordVariable: 'DOCKERHUB_PASSWORD', usernameVariable: 'DOCKERHUB_USERNAME')]) {
-                    sh 'docker build -t noureldinessa/java-cicd-jenkins:v1.0 .'
-                    sh 'docker login -u $DOCKERHUB_USERNAME -p $DOCKERHUB_PASSWORD'
-                    sh 'docker push noureldinessa/java-cicd-jenkins:v1.0'
+                script {
+                    def dockerclass = new edu.iti.docker()
+                    withCredentials([usernamePassword(credentialsId: 'Docker-hub', passwordVariable: 'DOCKERHUB_PASSWORD', usernameVariable: 'DOCKERHUB_USERNAME')]) {
+                        dockerclass.login("${DOCKERHUB_USERNAME}", "${DOCKERHUB_PASSWORD}")
+                    }
                 }
             }
         }
+        
+        
+        stage('Docker Build and push') {
+            steps {
+                script {
+                    def dockerclass = new edu.iti.docker()
+                    dockerclass.build("noureldinessa/java-cicd-jenkins","v${BUILD_NUMBER}")
+                    dockerclass.push("noureldinessa/java-cicd-jenkins","v${BUILD_NUMBER}")
+                }
+            }
+        }
+
     }
 }
